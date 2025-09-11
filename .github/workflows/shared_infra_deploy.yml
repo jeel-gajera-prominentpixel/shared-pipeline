@@ -1,8 +1,5 @@
 name: AWS Infrastructure Provisioning
 
-permissions:
-  contents: read
-  id-token: write
 
 
 on:
@@ -28,6 +25,12 @@ on:
         required: true
       SHARED_DEPLOYMENT_ROLE:
           required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+
 jobs:
   deploy:
     name: Terraform Plan and Apply
