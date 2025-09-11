@@ -2,7 +2,7 @@ name: AWS Infrastructure Provisioning
 
 permissions:
   contents: read
-
+  id-token: write
 
 
 on:
@@ -28,9 +28,7 @@ on:
         required: true
       SSH_PRIVATE_KEY:
         required: true
-      AWS_ACCESS_KEY_ID:
-        required: true
-      AWS_SECRET_ACCESS_KEY:
+     SHARED_DEPLOYMENT_ROLE:
         required: true
 jobs:
   deploy:
@@ -60,8 +58,7 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ inputs.SHARED_DEPLOYMENT_ROLE }}
           aws-region: ${{ inputs.AWS_REGION }}
 
       - name: Terraform Init
