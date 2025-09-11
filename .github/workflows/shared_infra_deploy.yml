@@ -45,13 +45,6 @@ jobs:
           eval "$(ssh-agent -s)"
           ssh-add ~/.ssh/id_rsa
           ssh-keyscan github.com >> ~/.ssh/known_hosts
-      
-      - name: Checkout caller repo
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ github.repository }}
-          token: ${{ secrets.ACTIONS_TOKEN }}
-          path: caller
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
