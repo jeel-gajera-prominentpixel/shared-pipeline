@@ -9,34 +9,29 @@ on:
   workflow_call:
     inputs:
       WORKING_DIRECTORY:
-        description: 'Working directory for OpenTofu'
         required: true
         type: string
       ENVIRONMENTS_CONFIG_DIR:
-        description: 'Directory for environment configs'
         required: true
         type: string
       AWS_REGION:
-        description: 'AWS region'
         required: true
         type: string
       BACKEND_CONFIG_DIR:
-        description: 'Backend name'
         required: true
         type: string
       action:
-        description: 'Input action name'
         required: true
         type: string
     secrets:
+      GITHUB_TOKEN:
+        required: true
       SSH_PRIVATE_KEY:
-        description: 'SSH private key for secure file access'
         required: true
       AWS_ACCESS_KEY_ID:
         required: true
       AWS_SECRET_ACCESS_KEY:
         required: true
-
 jobs:
   deploy:
     name: Terraform Plan and Apply
