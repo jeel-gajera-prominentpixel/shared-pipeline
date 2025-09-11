@@ -1,0 +1,68 @@
+name: AWS Infrastructure Provisioning
+
+on:
+  workflow_call:
+    inputs:
+      WORKING_DIRECTORY:
+        description: 'Working directory for OpenTofu'
+        required: true
+        type: string
+      ENVIRONMENTS_CONFIG_DIR:
+        description: 'Directory for environment configs'
+        required: true
+        type: string
+      AWS_REGION:
+        description: 'AWS region'
+        required: true
+        type: string
+      BACKEND_CONFIG_DIR:
+        description: 'Backend name'
+        required: true
+        type: string
+    secrets:
+      SSH_PRIVATE_KEY:
+        description: 'SSH private key for secure file access'
+        required: true
+
+jobs:
+   name: Terraform Plan and Apply
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      
+      - name: Setup SSH manually
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          eval "$(ssh-agent -s)"
+          ssh-add ~/.ssh/id_rsa
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ inputs.AWS_REGION }}
+
+      - name: Terraform Init
+        run: terraform init -reconfigure -input=false -backend-config="${{ inputs.BACKEND_CONFIG_DIR }}"
+        working-directory: ${{ inputs.WORKING_DIRECTORY }}
+ 
+      - name: Terraform Plan
+        if: ${{ github.event.inputs.action == 'plan' || github.event.inputs.action == 'plan-apply' }}
+        run: terraform plan -var-file="${{ inputs.ENVIRONMENTS_CONFIG_DIR }}" -out=tfplan
+        working-directory: ${{ inputs.WORKING_DIRECTORY }}
+    
+      - name: Terraform Apply (immediate after plan)
+        if: ${{ github.event.inputs.action == 'plan-apply' }}
+        run: terraform apply -auto-approve tfplan
+        working-directory: ${{ inputs.WORKING_DIRECTORY }}
+
+      - name: Terraform Destroy
+        if: ${{ github.event.inputs.action == 'destroy' }}
+        run: terraform destroy -auto-approve -var-file="${{ inputs.ENVIRONMENTS_CONFIG_DIR }}"
+        working-directory: ${{ inputs.WORKING_DIRECTORY }}
