@@ -52,7 +52,7 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ inputs.SHARED_DEPLOYMENT_ROLE }}
+          role-to-assume: ${{ secrets.SHARED_DEPLOYMENT_ROLE }}
           aws-region: ${{ inputs.AWS_REGION }}
 
       - name: Terraform Init
