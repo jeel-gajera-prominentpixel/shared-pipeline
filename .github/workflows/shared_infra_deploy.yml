@@ -28,8 +28,8 @@ on:
         required: true
       SSH_PRIVATE_KEY:
         required: true
-     SHARED_DEPLOYMENT_ROLE:
-        required: true
+      SHARED_DEPLOYMENT_ROLE:
+          required: true
 jobs:
   deploy:
     name: Terraform Plan and Apply
