@@ -24,7 +24,7 @@ on:
         required: true
         type: string
     secrets:
-      GITHUB_TOKEN:
+      ACTIONS_TOKEN:
         required: true
       SSH_PRIVATE_KEY:
         required: true
