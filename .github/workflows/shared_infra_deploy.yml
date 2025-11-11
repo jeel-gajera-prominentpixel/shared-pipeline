@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   deploy:
-    name: Terraform Plan and Apply
+    name: Terraform ${{ inputs.action }}
     runs-on: ubuntu-22.04
 
     steps:
