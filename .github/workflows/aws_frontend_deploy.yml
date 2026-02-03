@@ -45,7 +45,7 @@ jobs:
         run: |
           case "${{ inputs.CI_ENVIRONMENT_NAME }}" in
             dev)
-              echo "distribution_id=E1234567890DEV" >> $GITHUB_OUTPUT
+              echo "distribution_id=E3VPY69VZQPA8Y" >> $GITHUB_OUTPUT
               ;;
             uat)
               echo "distribution_id=E1234567890UAT" >> $GITHUB_OUTPUT
