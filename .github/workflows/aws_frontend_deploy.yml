@@ -1,0 +1,201 @@
+name: Frontend Deployment
+
+on:
+  workflow_call:
+    inputs:
+      CI_ENVIRONMENT_NAME:
+        description: 'Environment name (dev, uat, prd)'
+        required: true
+        type: string
+      AWS_REGION:
+        description: 'AWS region'
+        required: true
+        type: string
+      REGION_PREFIX:
+        required: true
+        type: string
+      S3_BUCKET_NAME:
+        description: 'Name of S3 bucket'
+        required: true
+        type: string
+      NODE_VERSION:
+        description: 'Node.js version'
+        required: false
+        type: string
+        default: '18'
+    secrets:
+      SSH_PRIVATE_KEY:
+        description: 'SSH private key for private npm packages'
+        required: false
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  build:
+    name: Build Frontend
+    runs-on: ubuntu-22.04
+    outputs:
+      distribution-id: ${{ steps.mapping.outputs.distribution_id }}
+    steps:
+      - name: Map environment to AWS resources
+        id: mapping
+        run: |
+          case "${{ inputs.CI_ENVIRONMENT_NAME }}" in
+            dev)
+              echo "distribution_id=E1234567890DEV" >> $GITHUB_OUTPUT
+              ;;
+            uat)
+              echo "distribution_id=E1234567890UAT" >> $GITHUB_OUTPUT
+              ;;
+            prd)
+              echo "distribution_id=E1234567890PRD" >> $GITHUB_OUTPUT
+              ;;
+            *)
+              echo "ERROR: Unknown environment: ${{ inputs.CI_ENVIRONMENT_NAME }}"
+              exit 1
+              ;;
+          esac
+
+      - name: Verify Mapping
+        run: |
+          echo "Environment: ${{ inputs.CI_ENVIRONMENT_NAME }}"
+          echo "Bucket Name: ${{ inputs.S3_BUCKET_NAME }}"
+          echo "Distribution ID: ${{ steps.mapping.outputs.distribution_id }}"
+          echo "Deployment Role: ${{ secrets.SHARED_DEPLOYMENT_ROLE }}"
+          
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH for Git (Optional - for private packages)
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null
+          chmod 600 ~/.ssh/known_hosts
+          
+          cat > ~/.ssh/config << 'EOF'
+          Host github.com
+            HostName github.com
+            User git
+            IdentityFile ~/.ssh/id_rsa
+            StrictHostKeyChecking no
+            UserKnownHostsFile ~/.ssh/known_hosts
+            IdentitiesOnly yes
+          EOF
+          chmod 600 ~/.ssh/config
+          
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "actions@github.com"
+          git config --global core.sshCommand "ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Verify Node Version
+        run: |
+          echo "Checking out the repository..."
+          node --version
+
+      - name: Install Dependencies
+        run: |
+          echo "Installing dependencies..."
+          npm install --production
+
+      - name: Build Project
+        run: |
+          echo "Building the project..."
+          npm run build --production
+
+      - name: Verify Build Output
+        run: |
+          echo "Build completed. Output:"
+          ls -la dist
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-artifacts-${{ inputs.REGION_PREFIX }}
+          path: dist/
+          retention-days: 1
+
+  deploy:
+    name: Deploy to AWS
+    runs-on: ubuntu-22.04
+    needs: [build]
+    environment: ${{ inputs.CI_ENVIRONMENT_NAME }}
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl jq awscli
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-artifacts-${{ inputs.REGION_PREFIX }}
+          path: dist/
+
+      - name: Verify Downloaded Artifacts
+        run: |
+          echo "Downloading artifacts..."
+          ls -la dist
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.SHARED_DEPLOYMENT_ROLE }}
+          aws-region: ${{ inputs.AWS_REGION }}
+
+      - name: Create Environment Config
+        run: |
+          echo "{
+            \"region\": \"${{ inputs.AWS_REGION }}\"
+          }" > dist/env.json
+          
+          cat dist/env.json
+
+      - name: Deploy to S3
+        run: |
+          echo "Deploying to S3..."
+          aws s3 sync dist/ s3://${{ inputs.S3_BUCKET_NAME }}/ \
+            --region "${{ inputs.AWS_REGION }}"
+          
+          echo "S3 deployment completed successfully!"
+
+      - name: Create CloudFront Invalidation
+        run: |
+          echo "Creating CloudFront invalidation..."
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ needs.build.outputs.distribution-id }} \
+            --paths '/*'
+          
+          echo "CloudFront invalidation created successfully!"
+
+      - name: Deployment Summary
+        run: |
+          echo "=========================================="
+          echo "Deployment Summary"
+          echo "=========================================="
+          echo "Environment: ${{ inputs.CI_ENVIRONMENT_NAME }}"
+          echo "AWS Region: ${{ inputs.AWS_REGION }}"
+          echo "S3 Bucket: ${{ inputs.S3_BUCKET_NAME }}"
+          echo "CloudFront Distribution: ${{ needs.build.outputs.distribution-id }}"
+          echo "Deployment Role: ${{ secrets.SHARED_DEPLOYMENT_ROLE }}"
+          echo "Commit SHA: ${{ github.sha }}"
+          echo "Deployed by: ${{ github.actor }}"
+          echo "=========================================="
