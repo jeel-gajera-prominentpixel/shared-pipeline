@@ -26,7 +26,10 @@ on:
     secrets:
       SSH_PRIVATE_KEY:
         description: 'SSH private key for private npm packages'
-        required: false
+        required: true
+      SHARED_DEPLOYMENT_ROLE:
+        description: 'ARN of Shared Deployment Role'
+        required: true
 
 permissions:
   id-token: write
