@@ -101,7 +101,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ inputs.NODE_VERSION }}
-          cache: 'npm'
 
       - name: Verify Node Version
         run: |
