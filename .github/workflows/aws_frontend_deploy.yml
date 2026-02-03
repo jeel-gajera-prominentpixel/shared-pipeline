@@ -110,12 +110,12 @@ jobs:
       - name: Install Dependencies
         run: |
           echo "Installing dependencies..."
-          npm install --production
+          npm install
 
       - name: Build Project
         run: |
           echo "Building the project..."
-          npm run build --production
+          npm run build
 
       - name: Verify Build Output
         run: |
