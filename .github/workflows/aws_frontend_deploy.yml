@@ -23,6 +23,10 @@ on:
         required: false
         type: string
         default: '18'
+      DISTRIBUTION_ID:
+        description: 'ID of the cloudfront distribution'
+        required: false
+        type: string
     secrets:
       SSH_PRIVATE_KEY:
         description: 'SSH private key for private npm packages'
@@ -40,35 +44,7 @@ jobs:
   build:
     name: Build Frontend
     runs-on: ubuntu-22.04
-    outputs:
-      distribution-id: ${{ steps.mapping.outputs.distribution_id }}
     steps:
-      - name: Map environment to AWS resources
-        id: mapping
-        run: |
-          case "${{ inputs.CI_ENVIRONMENT_NAME }}" in
-            dev)
-              echo "distribution_id=E3VPY69VZQPA8Y" >> $GITHUB_OUTPUT
-              ;;
-            uat)
-              echo "distribution_id=E1234567890UAT" >> $GITHUB_OUTPUT
-              ;;
-            prd)
-              echo "distribution_id=E1234567890PRD" >> $GITHUB_OUTPUT
-              ;;
-            *)
-              echo "ERROR: Unknown environment: ${{ inputs.CI_ENVIRONMENT_NAME }}"
-              exit 1
-              ;;
-          esac
-
-      - name: Verify Mapping
-        run: |
-          echo "Environment: ${{ inputs.CI_ENVIRONMENT_NAME }}"
-          echo "Bucket Name: ${{ inputs.S3_BUCKET_NAME }}"
-          echo "Distribution ID: ${{ steps.mapping.outputs.distribution_id }}"
-          echo "Deployment Role: ${{ secrets.SHARED_DEPLOYMENT_ROLE }}"
-          
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -183,7 +159,7 @@ jobs:
         run: |
           echo "Creating CloudFront invalidation..."
           aws cloudfront create-invalidation \
-            --distribution-id ${{ needs.build.outputs.distribution-id }} \
+            --distribution-id ${{ inputs.DISTRIBUTION_ID }} \
             --paths '/*'
           
           echo "CloudFront invalidation created successfully!"
@@ -196,7 +172,7 @@ jobs:
           echo "Environment: ${{ inputs.CI_ENVIRONMENT_NAME }}"
           echo "AWS Region: ${{ inputs.AWS_REGION }}"
           echo "S3 Bucket: ${{ inputs.S3_BUCKET_NAME }}"
-          echo "CloudFront Distribution: ${{ needs.build.outputs.distribution-id }}"
+          echo "CloudFront Distribution: ${{ inputs.DISTRIBUTION_ID }}"
           echo "Deployment Role: ${{ secrets.SHARED_DEPLOYMENT_ROLE }}"
           echo "Commit SHA: ${{ github.sha }}"
           echo "Deployed by: ${{ github.actor }}"
