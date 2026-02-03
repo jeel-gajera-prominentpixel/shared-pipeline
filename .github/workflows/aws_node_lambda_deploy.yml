@@ -101,7 +101,6 @@ jobs:
         with:
           role-to-assume: ${{ secrets.SHARED_DEPLOYMENT_ROLE }}
           aws-region: ${{ inputs.AWS_REGION }}
-          audience: sts.amazonaws.com
 
       - name: Setup Node.js ${{ inputs.NODE_VERSION }}
         uses: actions/setup-node@v4
