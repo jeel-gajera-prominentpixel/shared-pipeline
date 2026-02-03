@@ -24,6 +24,9 @@ on:
       SSH_PRIVATE_KEY:
         description: 'SSH private key for secure repository access'
         required: true
+      SHARED_DEPLOYMENT_ROLE:
+        description: 'ARN of Shared Deployment Role'
+        required: false
 permissions:
   id-token: write
   contents: read
