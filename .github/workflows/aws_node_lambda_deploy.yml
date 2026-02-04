@@ -117,9 +117,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ${{ inputs.FUNCTION_DIR }}
-        run: |
-          cd "./${{ inputs.FUNCTION_DIR }}"
-          npm ci --production
+        run: npm ci --production
 
       - name: Build
         working-directory: ${{ inputs.FUNCTION_DIR }}
