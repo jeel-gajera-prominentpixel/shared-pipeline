@@ -115,7 +115,7 @@ jobs:
             exit 1
           fi
 
-      - name: Install dependencies
+      - name: Install Node Dependencies
         working-directory: ${{ inputs.FUNCTION_DIR }}
         run: npm install --production
 

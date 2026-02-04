@@ -22,7 +22,7 @@ on:
         description: 'Node.js version'
         required: false
         type: string
-        default: '18'
+        default: '24'
       DISTRIBUTION_ID:
         description: 'ID of the cloudfront distribution'
         required: false
