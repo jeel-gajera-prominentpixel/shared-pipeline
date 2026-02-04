@@ -86,7 +86,7 @@ jobs:
           echo "Checking out the repository..."
           node --version
 
-      - name: Install Dependencies
+      - name: Install Node Dependencies
         run: |
           echo "Installing dependencies..."
           npm install
